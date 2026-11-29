@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kite_ui/kite_ui.dart';
 
 import '../../core/auth/session.dart';
 import '../../core/l10n/labels.dart';
-import '../../core/l10n/locale_controller.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_theme.dart';
-import '../../features/search/command_palette.dart';
 import '../../l10n/app_localizations.dart';
-import 'promo_card.dart';
 
 /// The persistent shell.
 ///
@@ -29,52 +25,35 @@ class AppShell extends ConsumerWidget {
     final c = KiteColors.of(context);
     final mobile = KiteBreak.isMobile(context);
 
-    // ⌘K on macOS, Ctrl+K elsewhere. Bound on the shell rather than per
-    // screen, so it works from anywhere behind the auth guard.
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
-            showCommandPalette(context),
-        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
-            showCommandPalette(context),
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          backgroundColor: c.background,
-          drawer: mobile
-              ? Drawer(child: _SidebarBody(location: location))
-              : null,
-          bottomNavigationBar: mobile ? _BottomBar(location: location) : null,
-          body: SafeArea(
-            child: Row(
-              children: [
-                if (!mobile)
-                  SizedBox(
-                    width: 248,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: c.card,
-                        // Directional: in RTL the sidebar moves to the right edge, so its
-                        // divider has to move with it.
-                        border: BorderDirectional(
-                          end: BorderSide(color: c.border),
-                        ),
-                      ),
-                      child: _SidebarBody(location: location),
-                    ),
+    return Scaffold(
+      backgroundColor: c.background,
+      drawer: mobile ? Drawer(child: _SidebarBody(location: location)) : null,
+      bottomNavigationBar: mobile ? _BottomBar(location: location) : null,
+      body: SafeArea(
+        child: Row(
+          children: [
+            if (!mobile)
+              SizedBox(
+                width: 248,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.card,
+                    // Directional: in RTL the sidebar moves to the right edge, so its
+                    // divider has to move with it.
+                    border: BorderDirectional(end: BorderSide(color: c.border)),
                   ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _TopBar(location: location, mobile: mobile),
-                      Expanded(child: child),
-                    ],
-                  ),
+                  child: _SidebarBody(location: location),
                 ),
-              ],
+              ),
+            Expanded(
+              child: Column(
+                children: [
+                  _TopBar(location: location, mobile: mobile),
+                  Expanded(child: child),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -101,9 +80,9 @@ class _SidebarBody extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.change_history, size: 20, color: c.primary),
+              Icon(Icons.router_outlined, size: 20, color: c.primary),
               const SizedBox(width: KiteSpace.sm),
-              Text('Kite', style: t.h4),
+              Text('ZTE Companion', style: t.h4),
             ],
           ),
         ),
@@ -138,10 +117,6 @@ class _SidebarBody extends StatelessWidget {
             ],
           ),
         ),
-        // Pinned above the user tile rather than at the end of the scrolling
-        // nav list, where it sat below the fold on a laptop and was the first
-        // thing clipped. Nav scrolls independently above it.
-        if (kShowPromo) const PromoCard(),
         const Divider(height: 1),
         const _UserTile(),
       ],
@@ -264,9 +239,8 @@ class _TopBar extends ConsumerWidget {
             (n.path != '/' && location.startsWith('${n.path}/')))
           n,
     ]..sort((a, b) => b.path.length.compareTo(a.path.length));
-    final title = matches.isEmpty ? 'Kite' : matches.first.labelOf(l);
+    final title = matches.isEmpty ? 'ZTE Companion' : matches.first.labelOf(l);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final wide = KiteBreak.isDesktop(context);
 
     return Container(
       height: 60,
@@ -284,14 +258,7 @@ class _TopBar extends ConsumerWidget {
               color: c.mutedForeground,
               onPressed: () => Scaffold.of(context).openDrawer(),
             ),
-          Text(title, style: t.large),
-          const Spacer(),
-          if (wide) ...[
-            const _SearchTrigger(),
-            const SizedBox(width: KiteSpace.md),
-          ],
-          const _NotificationsButton(),
-          const SizedBox(width: KiteSpace.xs),
+          Expanded(child: Text(title, style: t.large)),
           KiteTooltip(
             message: isDark ? l.lightMode : l.darkMode,
             child: IconButton(
@@ -313,168 +280,12 @@ class _TopBar extends ConsumerWidget {
   }
 }
 
-/// A search affordance rather than a search field.
-///
-/// The bar is 60px tall and shared by every screen; a live input here would
-/// compete with the one each list already has. This opens the same command
-/// palette the keyboard shortcut does.
-class _SearchTrigger extends StatelessWidget {
-  const _SearchTrigger();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = KiteColors.of(context);
-    final t = KiteText.of(context);
-    return Material(
-      color: c.background,
-      borderRadius: KiteRadius.allSm,
-      child: InkWell(
-        borderRadius: KiteRadius.allSm,
-        onTap: () => showCommandPalette(context),
-        child: Container(
-          width: 240,
-          padding: const EdgeInsets.symmetric(
-            horizontal: KiteSpace.md,
-            vertical: 7,
-          ),
-          decoration: BoxDecoration(
-            border: Border.all(color: c.border),
-            borderRadius: KiteRadius.allSm,
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.search, size: 15, color: c.mutedForeground),
-              const SizedBox(width: KiteSpace.sm),
-              Expanded(
-                child: Text(
-                  L.of(context).actionSearch,
-                  style: t.muted.copyWith(fontSize: 13),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: c.muted,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text('⌘K', style: t.muted.copyWith(fontSize: 11)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NotificationsButton extends StatelessWidget {
-  const _NotificationsButton();
-
-  static const _items = <(String, String, KiteTone)>[
-    ('Payment gateway unreachable', '2m', KiteTone.danger),
-    ('3 products below reorder point', '18m', KiteTone.warning),
-    ('Ada Lovelace refunded #10265', '1h', KiteTone.info),
-    ('Sprint 14 burndown on track', '4h', KiteTone.success),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final c = KiteColors.of(context);
-    final t = KiteText.of(context);
-
-    return KiteMenu(
-      width: 320,
-      header: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          KiteSpace.sm,
-          KiteSpace.xs,
-          KiteSpace.sm,
-          0,
-        ),
-        child: Row(
-          children: [
-            Text(
-              'Notifications',
-              style: t.small.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const Spacer(),
-            KiteBadge('${_items.length} new', tone: KiteTone.info),
-          ],
-        ),
-      ),
-      items: [
-        for (final (text, ago, tone) in _items)
-          KiteMenuItem(
-            label: text,
-            trailing: ago,
-            icon: switch (tone) {
-              KiteTone.danger => Icons.error_outline,
-              KiteTone.warning => Icons.warning_amber_outlined,
-              KiteTone.success => Icons.check_circle_outline,
-              _ => Icons.info_outline,
-            },
-            onPressed: () {},
-          ),
-        const KiteMenuItem.separator(),
-        KiteMenuItem(
-          label: 'Mark all as read',
-          icon: Icons.done_all,
-          onPressed: () => KiteToast.show(context, title: 'All caught up'),
-        ),
-      ],
-      trigger: (context, open) => KiteTooltip(
-        message: L.of(context).notifications,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            IconButton(
-              iconSize: 18,
-              color: c.mutedForeground,
-              icon: const Icon(Icons.notifications_none),
-              tooltip: L.of(context).notifications,
-              onPressed: open,
-            ),
-            // Count in a badge, not just a dot — "how many" is the question.
-            PositionedDirectional(
-              top: 6,
-              end: 6,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  constraints: const BoxConstraints(minWidth: 15),
-                  decoration: BoxDecoration(
-                    color: c.destructive,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: c.card, width: 1.5),
-                  ),
-                  child: Text(
-                    '${_items.length}',
-                    textAlign: TextAlign.center,
-                    style: t.small.copyWith(
-                      fontSize: 9,
-                      height: 1.5,
-                      color: c.background,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _AccountMenu extends ConsumerWidget {
   const _AccountMenu();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider);
-    final locale = ref.watch(localeProvider);
-    final theme = ref.watch(themeProvider);
     final c = KiteColors.of(context);
     final t = KiteText.of(context);
     final l = L.of(context);
@@ -509,39 +320,10 @@ class _AccountMenu extends ConsumerWidget {
       ),
       items: [
         KiteMenuItem(
-          label: l.navProfile,
-          icon: Icons.person_outline,
-          onPressed: () => context.go(R.profile),
-        ),
-        KiteMenuItem(
           label: l.navSettings,
           icon: Icons.settings_outlined,
           onPressed: () => context.go(R.settings),
         ),
-        KiteMenuItem(
-          label: l.theme,
-          icon: Icons.palette_outlined,
-          trailing: theme.accent.label,
-          onPressed: () => context.go(R.settings),
-        ),
-        KiteMenuItem(
-          label: l.language,
-          icon: Icons.translate,
-          trailing: locale.nativeName,
-          onPressed: () => context.go(R.settings),
-        ),
-        const KiteMenuItem.separator(),
-        KiteMenuItem(
-          label: 'Keyboard shortcuts',
-          icon: Icons.keyboard_outlined,
-          trailing: '⌘/',
-          onPressed: () => KiteToast.show(
-            context,
-            title: 'Shortcuts',
-            description: 'Add your own bindings in app_shell.dart.',
-          ),
-        ),
-        const KiteMenuItem.separator(),
         KiteMenuItem(
           label: l.actionSignOut,
           icon: Icons.logout,

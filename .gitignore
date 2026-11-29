@@ -17,6 +17,8 @@ android/local.properties
 *.freezed.dart
 coverage/
 node_modules/
+__pycache__/
+*.pyc
 
 .fvm/
 

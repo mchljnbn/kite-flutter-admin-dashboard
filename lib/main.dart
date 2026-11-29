@@ -1,61 +1,34 @@
-import 'package:app_links/app_links.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_web_plugins/url_strategy.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
-import 'core/auth/auth_config.dart';
 import 'core/auth/auth_repository.dart';
-import 'core/auth/secure_session_storage.dart';
-import 'core/auth/supabase_auth_repository.dart';
 import 'core/preferences/preferences_store.dart';
+import 'core/zte/zte_auth_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  usePathUrlStrategy();
   await _start();
 }
 
 Future<void> _start() async {
   PreferencesStore? preferences;
-  SupabaseAuthRepository? repository;
+  ZteAuthRepository? repository;
   try {
-    const config = AuthConfig.environment;
-    config.validate();
     preferences = await PreferencesStore.load();
-    if (config.isProduction) {
-      final initialUri = kIsWeb ? Uri.base : await AppLinks().getInitialLink();
-      final storageKey = 'kite.auth.${Uri.parse(config.url).host}';
-      final supabase = await Supabase.initialize(
-        url: config.url,
-        publishableKey: config.publicKey,
-        authOptions: FlutterAuthClientOptions(
-          authFlowType: AuthFlowType.pkce,
-          pkceAsyncStorage: kIsWeb ? null : SecurePKCEStorage(storageKey),
-          localStorage: kIsWeb
-              ? SharedPreferencesLocalStorage(persistSessionKey: storageKey)
-              : SecureSessionStorage(storageKey),
-          detectSessionInUriPredicate: (uri) =>
-              uri.path.endsWith('/auth/callback'),
-        ),
-      );
-      repository = SupabaseAuthRepository(
-        supabase.client,
-        redirectUrl: config.redirectUrl,
-        projectUrl: config.url,
-        publicKey: config.publicKey,
-        initialRecovery: initialUri?.queryParameters['flow'] == 'recovery',
-      );
+    repository = await ZteAuthRepository.create();
+    // An unreachable router or stale credentials leave the app on setup.
+    // Never render the underlying exception: it can contain token details.
+    try {
       await repository.restore();
+    } on Object {
+      // Deliberately ignored; the setup screen explains how to retry.
     }
     runApp(
       ProviderScope(
         overrides: [
           preferencesStoreProvider.overrideWithValue(preferences),
-          if (repository != null)
-            authRepositoryProvider.overrideWithValue(repository),
+          authRepositoryProvider.overrideWithValue(repository),
         ],
         child: const KiteApp(),
       ),
@@ -63,7 +36,6 @@ Future<void> _start() async {
   } on Object {
     preferences?.dispose();
     await repository?.dispose();
-    // Do not render exception details: auth callback URLs can contain tokens.
     runApp(
       const MaterialApp(
         home: Scaffold(
@@ -74,7 +46,8 @@ Future<void> _start() async {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Kite could not start. Check your connection and app configuration.',
+                    'ZTE Companion could not start on this device.',
+                    textAlign: TextAlign.center,
                   ),
                   SizedBox(height: 16),
                   FilledButton(onPressed: _start, child: Text('Try again')),

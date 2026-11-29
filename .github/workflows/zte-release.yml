@@ -1,0 +1,48 @@
+name: ZTE Companion APK release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (must not already exist)
+        required: true
+        default: zte-companion-0.2.1
+      notes:
+        description: Release notes
+        required: false
+        default: Local-only Android companion app for the ZTE F670L.
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zte-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: subosito/flutter-action@v2.23.0
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build apk --release
+      - name: Publish APK as a GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          test -f "$apk"
+          cp "$apk" "${TAG}.apk"
+          sha256sum "${TAG}.apk" > "${TAG}.apk.sha256"
+          gh release create "$TAG" "${TAG}.apk" "${TAG}.apk.sha256" \
+            --title "ZTE Companion $TAG" \
+            --notes "${NOTES:-Local-only Android companion app for the ZTE F670L.}" \
+            --target "$GITHUB_SHA"

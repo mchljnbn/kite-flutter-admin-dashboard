@@ -30,6 +30,21 @@ abstract final class R {
   static const settings = '/settings';
   static const profile = '/profile';
 
+  // ZTE companion routes. The legacy constants above remain so existing
+  // protocol/test helpers keep compiling; only these routes are navigable.
+  static const wan = '/wan';
+  static const wifi = '/wifi';
+  static const lan = '/lan';
+  static const forwarding = '/forwarding';
+  static const firewall = '/firewall';
+  static const dns = '/dns';
+  static const qos = '/qos';
+  static const backups = '/backups';
+  static const config = '/config';
+  static const audit = '/audit';
+  static const system = '/system';
+  static const advanced = '/advanced';
+
   static bool isAuthRoute(String location) => const {
     signIn,
     signUp,
@@ -100,27 +115,25 @@ class NavGroup {
 }
 
 const kNavGroups = <NavGroup>[
-  NavGroup('Overview', [
+  NavGroup('Router', [
     NavItem('Dashboard', R.dashboard, Icons.dashboard_outlined),
-    NavItem('Projects', R.projects, Icons.track_changes_outlined),
+    NavItem('WAN', R.wan, Icons.public_outlined),
+    NavItem('Wi-Fi', R.wifi, Icons.wifi_outlined),
+    NavItem('LAN / DHCP', R.lan, Icons.router_outlined),
   ]),
-  NavGroup('Manage', [
-    NavItem('Orders', R.orders, Icons.receipt_long_outlined),
-    NavItem('Customers', R.customers, Icons.people_outline),
-    NavItem('Products', R.products, Icons.inventory_2_outlined),
+  NavGroup('Network', [
+    NavItem('Port Forwarding', R.forwarding, Icons.send_outlined),
+    NavItem('Firewall', R.firewall, Icons.security_outlined),
+    NavItem('DNS', R.dns, Icons.dns_outlined),
+    NavItem('QoS', R.qos, Icons.speed_outlined),
   ]),
-  NavGroup('Apps', [
-    NavItem('Inbox', R.inbox, Icons.mail_outline),
-    NavItem('Board', R.kanban, Icons.view_kanban_outlined),
-    NavItem('Calendar', R.calendar, Icons.calendar_today_outlined),
-    NavItem('Chat', R.chat, Icons.chat_bubble_outline),
-  ]),
-  NavGroup('Build', [
-    NavItem('Components', R.components, Icons.widgets_outlined),
-    NavItem('Forms', R.forms, Icons.edit_note_outlined),
-    NavItem('Wizard', R.wizard, Icons.linear_scale_outlined),
+  NavGroup('Maintenance', [
+    NavItem('Backups', R.backups, Icons.backup_outlined),
+    NavItem('Config Explorer', R.config, Icons.folder_open_outlined),
+    NavItem('Audit', R.audit, Icons.history_outlined),
+    NavItem('System', R.system, Icons.settings_applications_outlined),
+    NavItem('Advanced', R.advanced, Icons.tune_outlined),
     NavItem('Settings', R.settings, Icons.settings_outlined),
-    NavItem('Profile', R.profile, Icons.person_outline, inSidebar: false),
   ]),
 ];
 
