@@ -93,3 +93,17 @@ ANDROID_HOME=/opt/android-sdk flutter build apk --release
 - Formatting is clean (104 files, 0 changed).
 - Static analysis reports no issues.
 - The full suite passes (91 tests), including `test/zte_core_test.dart`.
+
+## Release signing
+
+The Android release APK is signed in GitHub Actions. Configure these repository
+secrets before running `.github/workflows/zte-release.yml`:
+
+- `ANDROID_KEYSTORE_BASE64` — base64-encoded JKS keystore
+- `ANDROID_KEYSTORE_PASSWORD` — keystore password
+- `ANDROID_KEY_ALIAS` — key alias
+- `ANDROID_KEY_PASSWORD` — key password
+
+The manifest grants `android.permission.INTERNET`. The app only contacts
+`https://192.168.1.1/` with the bundled certificate; no cleartext traffic is
+enabled.

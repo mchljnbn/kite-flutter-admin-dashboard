@@ -30,7 +30,25 @@ jobs:
           flutter-version: '3.47.9'
           channel: stable
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --release
+      - name: Decode Android release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          mkdir -p android/app
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.jks
+          keytool -list -keystore android/app/release.jks \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/app/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: flutter build apk --release
       - name: Publish APK as a GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

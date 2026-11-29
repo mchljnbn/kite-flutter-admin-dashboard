@@ -3,6 +3,8 @@
 .flutter-plugins-dependencies
 .packages
 build/
+.secrets/
+android/app/release.jks
 *.iml
 .idea/
 .vscode/
