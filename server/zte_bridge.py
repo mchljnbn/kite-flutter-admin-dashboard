@@ -372,7 +372,11 @@ class ZteClient:
         sess_token = session_match.group(1)
 
         token_raw, _ = self._request('/?_type=loginData&_tag=login_token')
-        token_match = re.search(r'<root>(.*?)</root>', token_raw.decode('utf-8', errors='ignore'), re.S)
+        token_match = re.search(
+            r'<(?:root|ajax_response_xml_root)>(.*?)</(?:root|ajax_response_xml_root)>',
+            token_raw.decode('utf-8', errors='ignore'),
+            re.S,
+        )
         if not token_match:
             raise BridgeError('Could not read router login challenge token', 502)
         self.token = html.unescape(token_match.group(1)).strip()
@@ -393,8 +397,19 @@ class ZteClient:
             },
         )
         text = response.decode('utf-8', errors='ignore')
-        if re.search(r'IF_ERRORID>\s*(?!0\b)-?\d+', text) or 'login failed' in text.lower():
-            raise BridgeError(f'Router login failed: {text[:300]}', 401)
+        json_error = re.search(
+            r'"lockingTime"\s*:\s*(-?\d+)|"loginErrMsg"\s*:\s*"([^"]+)"',
+            text,
+        )
+        locking_time = int(json_error.group(1)) if json_error and json_error.group(1) else 0
+        login_message = json_error.group(2).strip() if json_error and json_error.group(2) else ''
+        if (
+            re.search(r'IF_ERRORID>\s*(?!0\b)-?\d+', text)
+            or locking_time < 0
+            or login_message
+            or 'login failed' in text.lower()
+        ):
+            raise BridgeError('Router rejected the saved credentials', 401)
         self.logged_in = True
 
     def ensure_login(self) -> None:

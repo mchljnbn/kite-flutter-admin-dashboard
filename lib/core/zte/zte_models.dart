@@ -21,6 +21,57 @@ class ZteException implements Exception {
 String zteFailureLabel(Object error) =>
     error is ZteException ? error.message : error.runtimeType.toString();
 
+String htmlUnescape(String text) => text.replaceAllMapped(
+  RegExp(r'&(?:#(\d+)|#x([0-9A-Fa-f]+)|amp|lt|gt|quot|apos|nbsp|#39);'),
+  (match) {
+    final decimal = match.group(1);
+    final hex = match.group(2);
+    if (decimal != null) return String.fromCharCode(int.parse(decimal));
+    if (hex != null) return String.fromCharCode(int.parse(hex, radix: 16));
+    return switch (match.group(0)) {
+      '&amp;' => '&',
+      '&lt;' => '<',
+      '&gt;' => '>',
+      '&quot;' => '"',
+      '&apos;' => "'",
+      '&#39;' => "'",
+      '&nbsp;' => ' ',
+      _ => match.group(0)!,
+    };
+  },
+);
+
+final RegExp _loginChallengeElement = RegExp(
+  r'<(?:root|ajax_response_xml_root)>(.*?)</(?:root|ajax_response_xml_root)>',
+  dotAll: true,
+);
+
+/// Extracts the login challenge from either router response shape.
+///
+/// Current F670L firmware returns `<ajax_response_xml_root>`; older bridge
+/// notes used `<root>`. Returns null when neither form carries a value.
+String? parseLoginChallenge(String raw) {
+  final match = _loginChallengeElement.firstMatch(raw);
+  if (match == null) return null;
+  final value = htmlUnescape(match.group(1) ?? '').trim();
+  return value.isEmpty ? null : value;
+}
+
+/// Detects both XML and JSON login failure responses without exposing text.
+bool isZteLoginFailure(String raw) {
+  final errorId = RegExp(r'IF_ERRORID>\s*(-?\d+)').firstMatch(raw)?.group(1);
+  if (errorId != null && errorId != '0') return true;
+
+  final jsonError = RegExp(
+    r'"lockingTime"\s*:\s*(-?\d+)|"loginErrMsg"\s*:\s*"([^"]+)"',
+  ).firstMatch(raw);
+  final lockingTime = int.tryParse(jsonError?.group(1) ?? '');
+  if (lockingTime != null && lockingTime < 0) return true;
+  if ((jsonError?.group(2) ?? '').trim().isNotEmpty) return true;
+
+  return raw.toLowerCase().contains('login failed');
+}
+
 /// Parsed `<ajax_response_xml_root>` payload.
 class AjaxResponse {
   const AjaxResponse({

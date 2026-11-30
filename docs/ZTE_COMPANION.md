@@ -13,7 +13,8 @@ kept only as a protocol reference.
   header (RSA PKCS#1 v1.5 over a SHA-256 hex digest), AES-256-CBC form encoding
   with zero padding, and `config.bin` decryption.
 - `lib/core/zte/zte_http_io.dart` pins the bundled router certificate with
-  `SecurityContext.setTrustedCertificatesBytes`. There is no blanket
+  `SecurityContext.setTrustedCertificatesBytes` and a narrow callback that
+  accepts only a byte-for-byte match on `192.168.1.1:443`. There is no blanket
   `badCertificateCallback`.
 - `lib/core/zte/zte_auth_repository.dart` stores the router username and
   password in Android Keystore through `flutter_secure_storage`. The visible
@@ -43,6 +44,11 @@ expression was copied; YALA was used only as an architectural reference.
    backup was taken. Values are never recorded.
 
 Only `https://192.168.1.1/` is contacted. Plain HTTP times out on this router.
+
+The login challenge is read from either `<ajax_response_xml_root>` (current
+F670L firmware) or `<root>` (older bridge notes). Login success is JSON with
+`login_need_refresh`; failure carries `lockingTime < 0` or `loginErrMsg`. No
+router message, session token or challenge is logged or displayed.
 
 ## Known router state
 
@@ -92,7 +98,7 @@ ANDROID_HOME=/opt/android-sdk flutter build apk --release
 
 - Formatting is clean (104 files, 0 changed).
 - Static analysis reports no issues.
-- The full suite passes (92 tests), including `test/zte_core_test.dart`.
+- The full suite passes (95 tests), including `test/zte_core_test.dart`.
 
 ## Release signing
 

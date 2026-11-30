@@ -155,12 +155,8 @@ class ZteClient {
     final challengeRaw = _text(
       (await _request(Uri.parse(_baseUrl + _loginToken))).bytes,
     );
-    final challengeMatch = RegExp(
-      r'<root>(.*?)</root>',
-      dotAll: true,
-    ).firstMatch(challengeRaw);
-    final challenge = htmlUnescape(challengeMatch?.group(1) ?? '').trim();
-    if (challenge.isEmpty) {
+    final challenge = parseLoginChallenge(challengeRaw);
+    if (challenge == null || challenge.isEmpty) {
       throw const ZteException('Could not read the router login challenge.');
     }
     _postToken = challenge;
@@ -183,9 +179,7 @@ class ZteClient {
       },
     );
     final text = _text(response.bytes);
-    final errorId = RegExp(r'IF_ERRORID>\s*(-?\d+)').firstMatch(text)?.group(1);
-    if ((errorId != null && errorId != '0') ||
-        text.toLowerCase().contains('login failed')) {
+    if (isZteLoginFailure(text)) {
       _postToken = '';
       throw const ZteException(
         'Router rejected the saved credentials. Check the username and password in setup.',
@@ -397,26 +391,6 @@ String _randomHex(int length) {
     (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ).join();
 }
-
-String htmlUnescape(String text) => text.replaceAllMapped(
-  RegExp(r'&(?:#(\d+)|#x([0-9A-Fa-f]+)|amp|lt|gt|quot|apos|nbsp|#39);'),
-  (match) {
-    final decimal = match.group(1);
-    final hex = match.group(2);
-    if (decimal != null) return String.fromCharCode(int.parse(decimal));
-    if (hex != null) return String.fromCharCode(int.parse(hex, radix: 16));
-    return switch (match.group(0)) {
-      '&amp;' => '&',
-      '&lt;' => '<',
-      '&gt;' => '>',
-      '&quot;' => '"',
-      '&apos;' => "'",
-      '&#39;' => "'",
-      '&nbsp;' => ' ',
-      _ => match.group(0)!,
-    };
-  },
-);
 
 AjaxResponse parseAjaxResponse(String text) {
   try {

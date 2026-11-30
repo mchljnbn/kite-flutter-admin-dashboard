@@ -209,6 +209,48 @@ void main() {
     });
   });
 
+  group('login challenge parsing', () {
+    test('reads the challenge from both router response shapes', () {
+      expect(
+        parseLoginChallenge(
+          '<ajax_response_xml_root>abc123</ajax_response_xml_root>',
+        ),
+        'abc123',
+      );
+      expect(parseLoginChallenge('<root>abc123</root>'), 'abc123');
+    });
+
+    test('unescapes the challenge and rejects blank responses', () {
+      expect(parseLoginChallenge('<root>a&amp;b</root>'), 'a&b');
+      expect(
+        parseLoginChallenge(
+          '<ajax_response_xml_root>  </ajax_response_xml_root>',
+        ),
+        isNull,
+      );
+      expect(parseLoginChallenge('<html>login</html>'), isNull);
+    });
+
+    test('recognizes JSON and XML login failures', () {
+      expect(
+        isZteLoginFailure(
+          '{"lockingTime":-1,"loginErrMsg":"bad","promptMsg":"","sess_token":"x"}',
+        ),
+        isTrue,
+      );
+      expect(
+        isZteLoginFailure(
+          '<ajax_response_xml_root><IF_ERRORID>-1</IF_ERRORID></ajax_response_xml_root>',
+        ),
+        isTrue,
+      );
+      expect(
+        isZteLoginFailure('{"sess_token":"x","login_need_refresh":true}'),
+        isFalse,
+      );
+    });
+  });
+
   group('mutation guard', () {
     test('refuses a change without explicit confirmation', () async {
       const mutations = ZteMutations(client: null, storage: ZteStorage());
