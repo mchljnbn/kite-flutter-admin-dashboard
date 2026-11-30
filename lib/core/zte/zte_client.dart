@@ -54,7 +54,10 @@ class ZteClient {
     return ZteClient._(
       username: username,
       password: password,
-      httpClient: createZteHttpClient(decodePemDer(certificatePem)),
+      httpClient: createZteHttpClient(
+        certificatePem: utf8.encode(certificatePem),
+        certificateDer: decodePemDer(certificatePem),
+      ),
       key: parseRsaPublicKey(publicKeyPem),
     );
   }

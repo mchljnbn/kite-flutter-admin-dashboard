@@ -92,7 +92,7 @@ ANDROID_HOME=/opt/android-sdk flutter build apk --release
 
 - Formatting is clean (104 files, 0 changed).
 - Static analysis reports no issues.
-- The full suite passes (91 tests), including `test/zte_core_test.dart`.
+- The full suite passes (92 tests), including `test/zte_core_test.dart`.
 
 ## Release signing
 
@@ -107,3 +107,9 @@ secrets before running `.github/workflows/zte-release.yml`:
 The manifest grants `android.permission.INTERNET`. The app only contacts
 `https://192.168.1.1/` with the bundled certificate; no cleartext traffic is
 enabled.
+
+On Android, `setTrustedCertificatesBytes` receives the bundled PEM text. The
+router certificate has no IP SAN, so a narrow callback allows an IP-address
+match only when the presented certificate is byte-for-byte identical to the
+bundled one and the endpoint is exactly `192.168.1.1:443`. No other certificate
+or host is accepted.

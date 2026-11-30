@@ -46,8 +46,10 @@ class _ZteSetupScreenState extends ConsumerState<ZteSetupScreen> {
           .read(sessionProvider.notifier)
           .signIn(email: username, password: password);
       if (mounted) context.go(R.dashboard);
-    } on Object {
+    } on Object catch (error) {
       // Never surface router response bodies: they can contain tokens.
+      // Log only the error class so logcat stays free of credentials.
+      debugPrint('ZTE sign-in failed: ${error.runtimeType}');
       if (mounted) {
         setState(
           () => _error =

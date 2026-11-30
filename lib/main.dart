@@ -21,8 +21,9 @@ Future<void> _start() async {
     // Never render the underlying exception: it can contain token details.
     try {
       await repository.restore();
-    } on Object {
-      // Deliberately ignored; the setup screen explains how to retry.
+    } on Object catch (error) {
+      // Log only the error class: messages can contain router token details.
+      debugPrint('ZTE restore failed: ${error.runtimeType}');
     }
     runApp(
       ProviderScope(
@@ -33,7 +34,8 @@ Future<void> _start() async {
         child: const KiteApp(),
       ),
     );
-  } on Object {
+  } on Object catch (error) {
+    debugPrint('ZTE startup failed: ${error.runtimeType}');
     preferences?.dispose();
     await repository?.dispose();
     runApp(

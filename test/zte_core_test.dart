@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kite/core/zte/zte_client.dart';
 import 'package:kite/core/zte/zte_config.dart';
 import 'package:kite/core/zte/zte_crypto.dart';
+import 'package:kite/core/zte/zte_http_io.dart';
 import 'package:kite/core/zte/zte_models.dart';
 import 'package:kite/core/zte/zte_providers.dart';
 import 'package:kite/core/zte/zte_storage.dart';
@@ -162,6 +163,49 @@ void main() {
         },
       ];
       expect(portForwardWarning(nat, firewall), isNull);
+    });
+  });
+
+  group('router certificate pin', () {
+    test('accepts only the pinned certificate on the router endpoint', () {
+      final pem = File('assets/router_cert.pem').readAsStringSync();
+      final der = decodePemDer(pem);
+      expect(
+        isPinnedRouterCertificate(
+          actualDer: der,
+          pinnedDer: der,
+          host: '192.168.1.1',
+          port: 443,
+        ),
+        isTrue,
+      );
+      expect(
+        isPinnedRouterCertificate(
+          actualDer: der,
+          pinnedDer: der,
+          host: '192.168.1.2',
+          port: 443,
+        ),
+        isFalse,
+      );
+      expect(
+        isPinnedRouterCertificate(
+          actualDer: der,
+          pinnedDer: der,
+          host: '192.168.1.1',
+          port: 80,
+        ),
+        isFalse,
+      );
+      expect(
+        isPinnedRouterCertificate(
+          actualDer: Uint8List.fromList([...der, 0]),
+          pinnedDer: der,
+          host: '192.168.1.1',
+          port: 443,
+        ),
+        isFalse,
+      );
     });
   });
 
