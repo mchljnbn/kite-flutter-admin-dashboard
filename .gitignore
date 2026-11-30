@@ -27,3 +27,6 @@ __pycache__/
 config/*.local.json
 
 .tools/
+
+# Local Kotlin compiler session marker
+.kotlin/sessions/
