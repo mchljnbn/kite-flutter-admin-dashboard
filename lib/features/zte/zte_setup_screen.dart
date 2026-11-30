@@ -5,6 +5,7 @@ import 'package:kite_ui/kite_ui.dart';
 
 import '../../core/auth/session.dart';
 import '../../core/router/routes.dart';
+import '../../core/zte/zte_models.dart';
 
 /// Local router setup. Credentials are written to Android Keystore by the
 /// auth repository and are never shown back, logged or sent anywhere except
@@ -49,12 +50,13 @@ class _ZteSetupScreenState extends ConsumerState<ZteSetupScreen> {
     } on Object catch (error) {
       // Never surface router response bodies: they can contain tokens.
       // Log only the error class so logcat stays free of credentials.
-      debugPrint('ZTE sign-in failed: ${error.runtimeType}');
+      debugPrint('ZTE sign-in failed: ${zteFailureLabel(error)}');
       if (mounted) {
         setState(
-          () => _error =
-              'Could not sign in. Check the credentials and that the router '
-              'is reachable at https://192.168.1.1/.',
+          () => _error = error is ZteException
+              ? error.message
+              : 'Could not sign in. Check the credentials and that the router '
+                    'is reachable at https://192.168.1.1/.',
         );
       }
     } finally {

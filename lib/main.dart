@@ -5,6 +5,7 @@ import 'app.dart';
 import 'core/auth/auth_repository.dart';
 import 'core/preferences/preferences_store.dart';
 import 'core/zte/zte_auth_repository.dart';
+import 'core/zte/zte_models.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +24,7 @@ Future<void> _start() async {
       await repository.restore();
     } on Object catch (error) {
       // Log only the error class: messages can contain router token details.
-      debugPrint('ZTE restore failed: ${error.runtimeType}');
+      debugPrint('ZTE restore failed: ${zteFailureLabel(error)}');
     }
     runApp(
       ProviderScope(
@@ -35,7 +36,7 @@ Future<void> _start() async {
       ),
     );
   } on Object catch (error) {
-    debugPrint('ZTE startup failed: ${error.runtimeType}');
+    debugPrint('ZTE startup failed: ${zteFailureLabel(error)}');
     preferences?.dispose();
     await repository?.dispose();
     runApp(

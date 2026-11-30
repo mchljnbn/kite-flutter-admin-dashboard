@@ -14,6 +14,13 @@ class ZteException implements Exception {
   String toString() => message;
 }
 
+/// A log-safe label for a failure.
+///
+/// ZTE messages are deliberately token-free; all other exceptions contribute
+/// only their type name so logcat never receives credentials or router bodies.
+String zteFailureLabel(Object error) =>
+    error is ZteException ? error.message : error.runtimeType.toString();
+
 /// Parsed `<ajax_response_xml_root>` payload.
 class AjaxResponse {
   const AjaxResponse({
