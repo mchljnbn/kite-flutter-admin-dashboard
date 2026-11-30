@@ -82,7 +82,7 @@ class _SidebarBody extends StatelessWidget {
             children: [
               Icon(Icons.router_outlined, size: 20, color: c.primary),
               const SizedBox(width: KiteSpace.sm),
-              Text('ZTE Companion', style: t.h4),
+              Text('Cliantech: Wifi Dashboard', style: t.h4),
             ],
           ),
         ),
@@ -239,7 +239,9 @@ class _TopBar extends ConsumerWidget {
             (n.path != '/' && location.startsWith('${n.path}/')))
           n,
     ]..sort((a, b) => b.path.length.compareTo(a.path.length));
-    final title = matches.isEmpty ? 'ZTE Companion' : matches.first.labelOf(l);
+    final title = matches.isEmpty
+        ? 'Cliantech: Wifi Dashboard'
+        : matches.first.labelOf(l);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(

@@ -1,4 +1,4 @@
-# ZTE Companion
+# Cliantech: Wifi Dashboard
 
 A local-only Flutter app for the ZTE F670L. It talks directly to the router
 dashboard at `https://192.168.1.1/` from an Android device on the LAN. There is
@@ -49,6 +49,12 @@ The login challenge is read from either `<ajax_response_xml_root>` (current
 F670L firmware) or `<root>` (older bridge notes). Login success is JSON with
 `login_need_refresh`; failure carries `lockingTime < 0` or `loginErrMsg`. No
 router message, session token or challenge is logged or displayed.
+
+Router tables are not standalone URLs. The client first loads the `menuView`
+page that advertises the table, then uses the exact `<span class="form-action">`
+URL for that `_tag`. This preserves per-page parameters such as `TypeUplink`
+and `pageType` and avoids `SessionTimeout`/empty-table responses from guessed
+`menuData` URLs.
 
 ## Known router state
 

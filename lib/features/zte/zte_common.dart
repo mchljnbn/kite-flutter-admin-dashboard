@@ -7,24 +7,24 @@ import '../../core/zte/zte_models.dart';
 /// Read-only menu definitions mirrored from the protocol reference in `server/`.
 /// They are page/tag pairs only — no credentials and no response bodies.
 const zteMenus = <String, ({String page, String tag})>{
-  'Status': (page: 'devmgr_statusmgr', tag: 'devmgr_statusmgr_lua.lua'),
+  'Status': (page: 'statusMgr', tag: 'devmgr_statusmgr_lua.lua'),
   'WAN': (page: 'ethWanConfig', tag: 'wan_internet_lua.lua'),
-  'WAN status': (page: 'ethWanConfig', tag: 'wan_internetstatus_lua.lua'),
-  'DNS': (page: 'dns', tag: 'dns_lua.lua'),
+  'WAN status': (page: 'ethWanStatus', tag: 'wan_internetstatus_lua.lua'),
+  'DNS': (page: 'dns', tag: 'dns_localdns_lua.lua'),
   'Wi-Fi radios': (page: 'wlanBasic', tag: 'wlan_wlanbasiconoff_lua.lua'),
-  'Wi-Fi SSIDs': (page: 'wlanSsid', tag: 'wlan_wlansssidconf_lua.lua'),
-  'Wi-Fi clients': (page: 'wlanClientStat', tag: 'wlan_client_stat_lua.lua'),
+  'Wi-Fi SSIDs': (page: 'wlanBasic', tag: 'wlan_wlansssidconf_lua.lua'),
+  'Wi-Fi clients': (page: 'localNetStatus', tag: 'wlan_client_stat_lua.lua'),
   'DHCP': (
     page: 'lanMgrIpv4',
     tag: 'Localnet_LanMgrIpv4_DHCPStaticRule_lua.lua',
   ),
   'Port forwarding': (
-    page: 'firewall_portforwarding',
+    page: 'portForwarding',
     tag: 'firewall_portforwarding_lua.lua',
   ),
-  'Firewall': (page: 'firewall_config', tag: 'firewall_config_lua.lua'),
+  'Firewall': (page: 'firewall', tag: 'firewall_config_lua.lua'),
   'QoS': (page: 'qosBasic', tag: 'qos_basic_m.lua'),
-  'Optical': (page: 'pon', tag: 'optical_info_lua.lua'),
+  'Optical': (page: 'ponopticalinfo', tag: 'optical_info_lua.lua'),
   'LAN status': (page: 'localNetStatus', tag: 'status_lan_info_lua.lua'),
   'Backup': (page: 'usrCfgMgr', tag: 'usrCfgMgr'),
 };

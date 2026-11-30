@@ -32,7 +32,7 @@ Future<void> _start() async {
           preferencesStoreProvider.overrideWithValue(preferences),
           authRepositoryProvider.overrideWithValue(repository),
         ],
-        child: const KiteApp(),
+        child: const CliantechApp(),
       ),
     );
   } on Object catch (error) {
@@ -49,7 +49,7 @@ Future<void> _start() async {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'ZTE Companion could not start on this device.',
+                    'Cliantech: Wifi Dashboard could not start on this device.',
                     textAlign: TextAlign.center,
                   ),
                   SizedBox(height: 16),

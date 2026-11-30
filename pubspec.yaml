@@ -1,7 +1,7 @@
 name: kite
-description: "Local-only Flutter companion app for the ZTE F670L, built on the Kite admin UI."
+description: "Cliantech: Wifi Dashboard — local-only Flutter companion app for the ZTE F670L, built on the Kite admin UI."
 publish_to: "none"
-version: 0.2.1
+version: 0.2.6
 
 environment:
   sdk: ^3.13.1

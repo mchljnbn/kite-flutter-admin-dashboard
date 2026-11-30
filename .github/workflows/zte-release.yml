@@ -1,4 +1,4 @@
-name: ZTE Companion APK release
+name: Cliantech: Wifi Dashboard APK release
 
 on:
   workflow_dispatch:
@@ -6,11 +6,11 @@ on:
       tag:
         description: Release tag (must not already exist)
         required: true
-        default: zte-companion-0.2.1
+        default: zte-companion-0.2.6
       notes:
         description: Release notes
         required: false
-        default: Local-only Android companion app for the ZTE F670L.
+        default: Cliantech: Wifi Dashboard — local-only Android companion app for the ZTE F670L.
 
 permissions:
   contents: write
@@ -61,6 +61,6 @@ jobs:
           cp "$apk" "${TAG}.apk"
           sha256sum "${TAG}.apk" > "${TAG}.apk.sha256"
           gh release create "$TAG" "${TAG}.apk" "${TAG}.apk.sha256" \
-            --title "ZTE Companion $TAG" \
-            --notes "${NOTES:-Local-only Android companion app for the ZTE F670L.}" \
+            --title "Cliantech: Wifi Dashboard $TAG" \
+            --notes "${NOTES:-Cliantech: Wifi Dashboard — local-only Android companion app for the ZTE F670L.}" \
             --target "$GITHUB_SHA"

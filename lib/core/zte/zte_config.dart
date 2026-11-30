@@ -32,6 +32,50 @@ List<Map<String, String>> sanitizeRows(Iterable<Map<String, String>> rows) => [
     },
 ];
 
+/// Parses a `menuData` response into redacted rows and metadata.
+AjaxResponse parseAjaxResponse(String text) {
+  try {
+    final root = XmlDocument.parse(text).rootElement;
+    final meta = <String, String>{};
+    final error = <String, String>{};
+    final groups = <String, List<Map<String, String>>>{};
+
+    for (final child in root.childElements) {
+      final tag = child.name.local;
+      if (tag.startsWith('IF_ERROR')) {
+        error[tag] = child.innerText.trim();
+      } else if (tag == 'Instance') {
+        groups.putIfAbsent('_root', () => []).add(_ajaxInstanceRow(child));
+      } else {
+        final instances = child.childElements
+            .where((element) => element.name.local == 'Instance')
+            .toList();
+        if (instances.isNotEmpty) {
+          groups[tag] = sanitizeRows([
+            for (final instance in instances) _ajaxInstanceRow(instance),
+          ]);
+        } else {
+          meta[tag] = child.innerText.trim();
+        }
+      }
+    }
+    return AjaxResponse(meta: meta, error: error, groups: groups);
+  } on FormatException {
+    throw const ZteException('Router returned an unexpected response.');
+  }
+}
+
+Map<String, String> _ajaxInstanceRow(XmlElement instance) {
+  final children = instance.childElements.toList();
+  final row = <String, String>{};
+  for (var i = 0; i + 1 < children.length; i += 2) {
+    if (children[i].name.local == 'ParaName') {
+      row[children[i].innerText.trim()] = children[i + 1].innerText.trim();
+    }
+  }
+  return row;
+}
+
 const List<(List<String>, String)> _tableFeatures = [
   (['voip', 'devpots', 'voipvp'], 'VoIP / Telephony'),
   (['guestwifi'], 'Guest Wi-Fi'),

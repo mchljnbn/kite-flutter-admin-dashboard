@@ -8,8 +8,10 @@ import 'package:kite/core/zte/zte_config.dart';
 import 'package:kite/core/zte/zte_crypto.dart';
 import 'package:kite/core/zte/zte_http_io.dart';
 import 'package:kite/core/zte/zte_models.dart';
+import 'package:kite/core/zte/zte_pages.dart';
 import 'package:kite/core/zte/zte_providers.dart';
 import 'package:kite/core/zte/zte_storage.dart';
+import 'package:kite/features/zte/zte_common.dart';
 
 void main() {
   group('config redaction', () {
@@ -94,6 +96,32 @@ void main() {
       );
       expect(response.ok, isTrue);
       expect(response.rows('PPP').single['Password'], '••••••');
+    });
+
+    test('selects the advertised action for the requested table', () {
+      const html =
+          '<span class="form-action">'
+          '/?_type=menuData&amp;_tag=wan_internetstatus_lua.lua'
+          '&amp;TypeUplink=2&amp;pageType=1</span>'
+          '<span class="form-action">'
+          '/?_type=menuData&amp;_tag=wan_internet_lua.lua'
+          '&amp;TypeUplink=2&amp;pageType=0</span>';
+      expect(
+        parseFormAction(html, 'wan_internet_lua.lua'),
+        contains('pageType=0'),
+      );
+      expect(
+        parseFormAction(html, 'wan_internetstatus_lua.lua'),
+        contains('pageType=1'),
+      );
+      expect(parseFormAction(html, 'missing_lua.lua'), isNull);
+    });
+
+    test('maps every displayed table to a router menu page', () {
+      for (final menu in zteMenus.values) {
+        if (menu.tag == 'usrCfgMgr') continue;
+        expect(zteMenuPageByTag[menu.tag], menu.page, reason: menu.tag);
+      }
     });
 
     test('keeps malformed audit lines from hiding later entries', () {

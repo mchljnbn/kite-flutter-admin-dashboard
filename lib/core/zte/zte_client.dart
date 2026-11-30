@@ -4,12 +4,12 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:pointycastle/export.dart';
-import 'package:xml/xml.dart';
 
 import 'zte_config.dart';
 import 'zte_crypto.dart';
 import 'zte_http.dart';
 import 'zte_models.dart';
+import 'zte_pages.dart';
 
 const _baseUrl = 'https://192.168.1.1';
 const _loginEntry = '/?_type=loginData&_tag=login_entry';
@@ -209,12 +209,24 @@ class ZteClient {
     String tag, {
     Map<String, String> extra = const <String, String>{},
   }) async {
+    final page = zteMenuPageByTag[tag];
+    if (page == null) {
+      throw ZteException('No router page is registered for $tag.');
+    }
     for (var attempt = 0; attempt < 2; attempt++) {
       await ensureLogin();
-      final uri = _queryUri(type: 'menuData', tag: tag, extra: extra);
+      final resolved = Uri.parse(_baseUrl + await formAction(page, tag));
+      final uri = extra.isEmpty
+          ? resolved
+          : resolved.replace(
+              queryParameters: <String, String>{
+                ...resolved.queryParameters,
+                ...extra,
+              },
+            );
       final pageUri = _queryUri(
         type: 'menuView',
-        tag: tag,
+        tag: page,
         extra: const <String, String>{'Menu3Location': '0'},
       );
       final response = await _request(
@@ -229,7 +241,12 @@ class ZteClient {
         _loggedIn = false;
         continue;
       }
-      return parseAjaxResponse(text);
+      final parsed = parseAjaxResponse(text);
+      if (!parsed.ok && parsed.error['IF_ERRORSTR'] == 'SessionTimeout') {
+        _loggedIn = false;
+        continue;
+      }
+      return parsed;
     }
     throw const ZteException(
       'Router session expired. Open setup to sign in again.',
@@ -237,20 +254,9 @@ class ZteClient {
   }
 
   Future<String> formAction(String page, String tag) async {
-    final html = await menuView(page);
-    final match = RegExp(
-      r'<span class="form-action">(.*?)</span>',
-      dotAll: true,
-      caseSensitive: false,
-    ).firstMatch(html);
-    final action = match == null
-        ? '/?_type=menuData&_tag=$tag'
-        : htmlUnescape(match.group(1)!.trim());
-    final uri = Uri.tryParse(action);
-    if (uri == null || (uri.hasScheme && uri.host != '192.168.1.1')) {
-      return '/?_type=menuData&_tag=$tag';
-    }
-    return action;
+    final action = parseFormAction(await menuView(page), tag);
+    if (action != null) return action;
+    throw ZteException('Router did not advertise the $tag table.');
   }
 
   Future<AjaxResponse> postForm({
@@ -384,53 +390,31 @@ class ZteClient {
   }
 }
 
+/// Finds the router-advertised menuData URL for [tag] inside a menuView page.
+/// Pages can advertise several tables, so the first matching tag wins.
+String? parseFormAction(String html, String tag) {
+  final actions = RegExp(
+    r'<span class="form-action">(.*?)</span>',
+    dotAll: true,
+    caseSensitive: false,
+  );
+  for (final match in actions.allMatches(html)) {
+    final action = htmlUnescape(match.group(1)!.trim());
+    final uri = Uri.tryParse(action);
+    if (uri == null || (uri.hasScheme && uri.host != '192.168.1.1')) {
+      continue;
+    }
+    if (uri.queryParameters['_tag'] != tag) continue;
+    if (uri.hasScheme) return '${uri.path}?${uri.query}';
+    return action;
+  }
+  return null;
+}
+
 String _randomHex(int length) {
   final random = Random.secure();
   return List.generate(
     length,
     (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ).join();
-}
-
-AjaxResponse parseAjaxResponse(String text) {
-  try {
-    final root = XmlDocument.parse(text).rootElement;
-    final meta = <String, String>{};
-    final error = <String, String>{};
-    final groups = <String, List<Map<String, String>>>{};
-
-    for (final child in root.childElements) {
-      final tag = child.name.local;
-      if (tag.startsWith('IF_ERROR')) {
-        error[tag] = child.innerText.trim();
-      } else if (tag == 'Instance') {
-        groups.putIfAbsent('_root', () => []).add(_instanceRow(child));
-      } else {
-        final instances = child.childElements
-            .where((element) => element.name.local == 'Instance')
-            .toList();
-        if (instances.isNotEmpty) {
-          groups[tag] = sanitizeRows([
-            for (final instance in instances) _instanceRow(instance),
-          ]);
-        } else {
-          meta[tag] = child.innerText.trim();
-        }
-      }
-    }
-    return AjaxResponse(meta: meta, error: error, groups: groups);
-  } on FormatException {
-    throw const ZteException('Router returned an unexpected response.');
-  }
-}
-
-Map<String, String> _instanceRow(XmlElement instance) {
-  final children = instance.childElements.toList();
-  final row = <String, String>{};
-  for (var i = 0; i + 1 < children.length; i += 2) {
-    if (children[i].name.local == 'ParaName') {
-      row[children[i].innerText.trim()] = children[i + 1].innerText.trim();
-    }
-  }
-  return row;
 }

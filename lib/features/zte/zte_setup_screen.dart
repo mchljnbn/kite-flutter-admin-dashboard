@@ -81,7 +81,7 @@ class _ZteSetupScreenState extends ConsumerState<ZteSetupScreen> {
                 children: [
                   Icon(Icons.router_outlined, size: 40, color: c.primary),
                   const SizedBox(height: KiteSpace.md),
-                  Text('ZTE Companion', style: t.h3),
+                  Text('Cliantech: Wifi Dashboard', style: t.h3),
                   const SizedBox(height: KiteSpace.xs),
                   Text(
                     'Local admin access to your F670L. Nothing is sent to a cloud service.',

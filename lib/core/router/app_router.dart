@@ -89,7 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: R.dns,
             builder: (_, _) =>
-                const ZteMenuScreen(title: 'DNS', tag: 'dns_lua.lua'),
+                const ZteMenuScreen(title: 'DNS', tag: 'dns_localdns_lua.lua'),
           ),
           GoRoute(
             path: R.qos,
